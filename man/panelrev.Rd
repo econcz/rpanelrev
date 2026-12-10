@@ -14,21 +14,29 @@ panelrev(
   estimate = NULL,
   formula = NULL,
   postestimation = NULL,
-  ...
+  ...,
+  rows = NULL,
+  predict = NULL,
+  overwrite = FALSE,
+  restore = FALSE
 )
 }
 \arguments{
 \item{data}{data frame
 Input data containing the dimension variables and the variables to be
-reversed.}
+reversed. A \code{plm::pdata.frame}, a \code{tsibble::tsibble} or a keyed
+\code{data.table} is also accepted; its panel structure is used when
+\code{dimensions} is missing.}
 
 \item{vars}{character vector
 Names of the variables whose values are to be reversed.}
 
-\item{dimensions}{character vector
+\item{dimensions}{character vector, optional
 Names of the variables that uniquely identify observations. The last
 variable specifies the dimension along which values are reversed, while
-all preceding variables define independent groups.}
+all preceding variables define independent groups. When missing, the
+dimensions are read from the index of a \code{pdata.frame}, the key and
+index of a \code{tsibble}, or the key of a \code{data.table}.}
 
 \item{replace}{logical scalar, default = \code{FALSE}
 If \code{TRUE}, the original variables are overwritten with their reversed
@@ -56,22 +64,71 @@ Model formula passed to \code{estimate}. Required when an estimation
 function is supplied.}
 
 \item{postestimation}{function or \code{NULL}, default = \code{NULL}
-Function evaluated after estimation. The function must accept the
-transformed data frame as its first argument and the fitted model as its
-second argument. It must return the final result as a named list
-containing components \code{data} and \code{model}. The function may add
-predictions, residuals, standard errors, or other post-estimation
-quantities to the transformed data frame.}
+Function evaluated after estimation, or after reversal and
+\code{preestimation} when \code{estimate} is \code{NULL}. The function
+must accept the transformed data frame as its first argument and the
+fitted model (\code{NULL} without \code{estimate}) as its second argument.
+It must return either a data frame (the transformed data; the fitted
+model is kept) or the final result as a named list containing components
+\code{data} and \code{model}. The function may add predictions,
+residuals, standard errors, or other post-estimation quantities to the
+transformed data frame.}
 
 \item{...}{Optional.
 Additional arguments passed to \code{estimate}.}
+
+\item{rows}{logical vector, expression or \code{NULL}, default =
+\code{NULL}
+Observations within which the values are reversed, the equivalent of
+Stata's \code{if} and \code{in}. A logical vector with one element per
+row, or an expression evaluated in \code{data} (for example
+\code{year >= 2000}); missing values count as \code{FALSE}. Values outside
+these rows are left unchanged (and copied to the prefixed variables).
+\code{NULL} (also through a variable) selects all observations. It is not
+called \code{subset}, an argument of many estimators that \code{...}
+would otherwise pass on. Like \code{predict}, \code{overwrite} and
+\code{restore}, it follows \code{...} and must be named.}
+
+\item{predict}{character vector or \code{NULL}, default = \code{NULL}
+Predictions added to the data after \code{postestimation}, the equivalent
+of Stata's \code{xb()}, \code{residuals()} and \code{stdp()}: any of
+\code{"xb"} (the linear prediction, \code{stats::predict(model, newdata)}),
+\code{"residuals"} (the response minus \code{xb}) and \code{"stdp"} (the
+standard error of \code{xb}, from \code{se.fit = TRUE}). For a factor
+response, the response is coded 0 for the baseline level and 1
+otherwise, and a logical response as 0/1, as \code{glm} codes a binomial
+response; the baseline is the first level present in the model frame of
+the fitted model (unused levels are dropped, as \code{glm} does).
+\code{xb} is on the scale of the default \code{predict} method (the link
+scale for \code{glm}), so \code{"residuals"} is the coded response minus
+\code{xb} on that scale, not a response residual. All predictions are
+computed from the data before any of them is written. The elements may
+be named with the type and valued with the variable name, for example
+\code{c(xb = "yhat", residuals = "e")}; unnamed elements use the type as
+the variable name. Predictions are computed for every row, including rows
+not used in the estimation. Requires \code{estimate}.}
+
+\item{overwrite}{logical scalar, default = \code{FALSE}
+If \code{TRUE}, the variables named in \code{predict} may overwrite
+existing variables (Stata's \code{force}).}
+
+\item{restore}{logical scalar, default = \code{FALSE}
+If \code{TRUE}, the reversed variables, the predictions (also when they
+overwrite existing variables) and every variable added by
+\code{preestimation} or \code{postestimation} are reversed back to the
+original time order at the end, each once, within the same groups and
+\code{rows}. Use it to obtain backcasts, fitted values and residuals
+aligned with the original data. The returned data must then keep the
+rows and the dimension variables of \code{data}.}
 }
 \value{
-A named list containing at least the following components:
+An object of class \code{"panelrev"}: a named list containing at least the
+following components:
 \describe{
 \item{\code{data}}{
 The transformed data frame after reversal and, when supplied,
-application of \code{preestimation} and \code{postestimation}.
+application of \code{preestimation}, \code{postestimation},
+\code{predict} and \code{restore}.
 }
 \item{\code{model}}{
 The object returned by \code{estimate}, or the model component returned
@@ -79,6 +136,9 @@ by \code{postestimation}. If no estimation function is supplied, this
 component is \code{NULL}.
 }
 }
+The attribute \code{"panelrev"} records the variables, dimensions, numbers of
+groups and reversed observations, the predictions and whether the outputs
+were restored. It has \code{print} and \code{summary} methods.
 }
 \description{
 Reverses the values of selected variables along the last dimension of a
@@ -89,7 +149,8 @@ preceding dimensions, while all dimension variables remain unchanged.
 The reversed values can either replace the original variables or be stored
 in new variables constructed by adding a prefix to the original variable
 names. Optional pre-estimation, estimation, and post-estimation functions
-can be evaluated after the reversal.
+can be evaluated after the reversal, predictions can be added to the data,
+and all outputs can be reversed back to the original time order.
 
 The final variable in \code{dimensions} determines the ordering along which
 the selected variables are reversed. All preceding dimension variables
@@ -117,17 +178,23 @@ observation.
 The order of operations is:
 
 \enumerate{
-\item Reverse the selected variables.
+\item Reverse the selected variables (within \code{rows}).
 \item Apply \code{preestimation} to the transformed data.
 \item Evaluate \code{estimate}.
 \item Apply \code{postestimation} to the transformed data and fitted model.
+\item Add the \code{predict} variables.
+\item With \code{restore = TRUE}, reverse the outputs back.
 }
 
 The \code{preestimation} function must return a data frame. The
-\code{postestimation} function must return the complete final result as a
-named list containing \code{data} and \code{model}. This allows predictions,
-residuals, standard errors, and other post-estimation quantities to be added
-to the transformed data.
+\code{postestimation} function must return either a data frame or the
+complete final result as a named list containing \code{data} and
+\code{model}. This allows predictions, residuals, standard errors, and
+other post-estimation quantities to be added to the transformed data.
+
+Because the data are reversed in time, lags in the estimated model are
+leads of the original series, and leads are lags. A message says so once
+per session.
 
 When \code{replace = TRUE}, \code{preestimation}, \code{estimate}, and
 \code{postestimation} use the overwritten variables. When
@@ -153,20 +220,43 @@ When \code{replace = TRUE}, \code{preestimation}, \code{estimate}, and
   print(result$data)
   print(result$model)                                # NULL
 
-  # overwrite variables and estimate a linear model
+  # reverse only from 2021 on
+  result <- panelrev(
+      data       = data,
+      vars       = "y",
+      dimensions = c("country", "year"),
+      rows       = year >= 2021
+  )
+  print(result$data)
+
+  # overwrite variables, estimate a linear model and add predictions
   result <- panelrev(
       data       = data,
       vars       = c("y", "x"),
       dimensions = c("country", "year"),
       replace    = TRUE,
       estimate   = stats::lm,
-      formula    = y ~ x
+      formula    = y ~ x,
+      predict    = c(xb = "yhat", residuals = "e", stdp = "se")
+  )
+  print(result)
+  print(result$data)
+  print(summary(result))
+
+  # the same, with the outputs reversed back to the original time order
+  result <- panelrev(
+      data       = data,
+      vars       = c("y", "x"),
+      dimensions = c("country", "year"),
+      replace    = TRUE,
+      estimate   = stats::lm,
+      formula    = y ~ x,
+      predict    = "xb",
+      restore    = TRUE
   )
   print(result$data)
-  print(result$model)
-  print(summary(result$model))
 
-  # pre-estimation, estimation, and prediction
+  # pre-estimation, estimation, and a post-estimation data frame
   result <- panelrev(
       data       = data,
       vars       = c("y", "x"),
@@ -178,29 +268,16 @@ When \code{replace = TRUE}, \code{preestimation}, \code{estimate}, and
       },
       estimate = stats::lm,
       formula  = y ~ x + x_squared,
-      na.action = stats::na.exclude,
       postestimation = function(data, model) {
-          prediction <- stats::predict(
-              model,
-              newdata = data,
-              se.fit  = TRUE
-          )
-
-          data$prediction <- as.numeric(prediction$fit)
-          data$stdp       <- as.numeric(prediction$se.fit)
-          data$residual   <- as.numeric(stats::residuals(model))
-
-          list(
-              data  = data,
-              model = model
-          )
+          data$fitted <- as.numeric(stats::fitted(model))
+          data
       }
   )
   print(result$data)
-  print(result$model)
 
 }
 \seealso{
 \code{\link[stats]{lm}},
-\code{\link[stats]{glm}}
+\code{\link[stats]{glm}},
+\code{\link[stats]{predict}}
 }

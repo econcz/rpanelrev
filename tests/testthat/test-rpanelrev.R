@@ -399,7 +399,7 @@ test_that("panelrev rejects invalid dimension specifications", {
       data = data,
       vars = "y"
     ),
-    regexp = "dimensions.*non-empty character vector"
+    regexp = "dimensions.*must be supplied"
   )
   
   expect_error(
@@ -535,17 +535,18 @@ test_that("panelrev validates estimation arguments", {
     regexp = "formula.*must be a formula"
   )
   
-  expect_error(
-    panelrev(
-      data       = data,
-      vars       = "y",
-      dimensions = c("country", "year"),
-      postestimation = function(data, model) {
-        list(data = data, model = model)
-      }
-    ),
-    regexp = "postestimation.*estimate.*NULL"
+  # postestimation without estimate (as in Stata's xtrevu): model is NULL
+  result <- panelrev(
+    data       = data,
+    vars       = "y",
+    dimensions = c("country", "year"),
+    postestimation = function(data, model) {
+      data$model_is_null <- is.null(model)
+      list(data = data, model = model)
+    }
   )
+  expect_true(all(result$data$model_is_null))
+  expect_null(result$model)
 })
 
 test_that("panelrev validates pre-estimation return values", {
@@ -573,7 +574,24 @@ test_that("panelrev validates pre-estimation return values", {
 
 test_that("panelrev validates post-estimation return structure", {
   data <- make_panel_data()
-  
+
+  # a data frame alone is accepted and the fitted model is kept
+  result <- panelrev(
+    data       = data,
+    vars       = c("y", "x"),
+    dimensions = c("country", "year"),
+    replace    = TRUE,
+    estimate   = stats::lm,
+    formula    = y ~ x,
+    postestimation = function(data, model) {
+      data$fitted <- as.numeric(stats::fitted(model))
+      data
+    }
+  )
+  expect_s3_class(result$data, "data.frame")
+  expect_true("fitted" %in% names(result$data))
+  expect_s3_class(result$model, "lm")
+
   condition <- tryCatch(
     panelrev(
       data       = data,
@@ -583,17 +601,45 @@ test_that("panelrev validates post-estimation return structure", {
       estimate   = stats::lm,
       formula    = y ~ x,
       postestimation = function(data, model) {
-        data
+        data$y
       }
     ),
     error = identity
   )
-  
+
   expect_s3_class(condition, "error")
-  
+
   expect_match(
     conditionMessage(condition),
-    "postestimation.*named list.*data.*model"
+    "postestimation.*data frame or a named list.*data.*model"
+  )
+})
+
+test_that("panelrev stores the actual formula in the model call", {
+  data <- make_panel_data()
+
+  result <- panelrev(
+    data       = data,
+    vars       = c("y", "x"),
+    dimensions = c("country", "year"),
+    replace    = TRUE,
+    estimate   = stats::lm,
+    formula    = y ~ x
+  )
+  expect_equal(result$model$call$formula, y ~ x)
+})
+
+test_that("panelrev separates the existing-variables message", {
+  data       <- make_panel_data()
+  data$rev_y <- NA_real_
+
+  expect_error(
+    panelrev(
+      data       = data,
+      vars       = "y",
+      dimensions = c("country", "year")
+    ),
+    regexp = "rev_y\\. Use 'replace = TRUE'"
   )
 })
 

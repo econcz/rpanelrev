@@ -1,6 +1,6 @@
 Package: rpanelrev
 Title: Reverse the Order of Values of Time Series and Multidimensional Panels
-Version: 1.0.0
+Version: 1.1.0
 Authors@R: c(
         person("Ilya", "Bolotov", email = "ilya.bolotov@vse.cz",
                         role = c("aut", "cre"),
@@ -8,17 +8,27 @@ Authors@R: c(
     )
 Description: Reverses the order of values of selected variables in time series
     and multidimensional panels, either by replacing the original values or by
-    creating new variables with prefixed names. Optionally evaluates
-    user-supplied pre-estimation, estimation, and post-estimation functions
-    using the transformed data.
+    creating new variables with prefixed names, within a subset of the
+    observations. Optionally evaluates user-supplied pre-estimation,
+    estimation, and post-estimation functions using the transformed data, adds
+    predictions (linear prediction, residuals, standard errors), and reverses
+    the outputs back to the original time order, e.g. for backcasting. Reads
+    the panel structure of 'plm', 'tsibble' and 'data.table' objects.
 Language: en-US
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.3)
+Imports:
+    stats,
+    utils
 Suggests:
-    testthat (>= 3.0.0)
+    bit64,
+    data.table,
+    plm,
+    testthat (>= 3.0.0),
+    tsibble
 Config/testthat/edition: 3
 URL: https://github.com/econcz/rpanelrev
 BugReports: https://github.com/econcz/rpanelrev/issues
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1
