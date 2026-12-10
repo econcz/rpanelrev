@@ -21,7 +21,7 @@ Version 1.1.0 corresponds to Stata's [`xtrevu`](https://github.com/econcz/stata-
 - [Warnings and Troubleshooting](#warnings-and-troubleshooting)
 - [Correspondence with R, Python, Julia and Stata](#correspondence-with-r-python-julia-and-stata)
 - [Limitations](#limitations)
-- [Citing](#citing) · [Acknowledgements](#acknowledgements) · [License](#license)
+- [Citing](#citing) · [Acknowledgments](#acknowledgments) · [License](#license)
 
 ## Installation
 
@@ -324,7 +324,7 @@ The results of Examples 3 and 7 agree in all four languages to every printed dig
 
 Bolotov, I. (2026). *rpanelrev: Reverse the Order of Values of Time Series and Multidimensional Panels*. R package version 1.1.0. <https://github.com/econcz/rpanelrev>
 
-## Acknowledgements
+## Acknowledgments
 
 The preparation of version 1.1.0 — code changes, tests and documentation — was assisted by Claude (Anthropic), an AI assistant.
 
