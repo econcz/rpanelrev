@@ -2,7 +2,7 @@
 
 **rpanelrev** reverses the order of values of selected variables within every time series of a panel, either by replacing them or by creating new variables with a prefix, optionally within a subset of the observations. A model estimated on the reversed data turns forecasts into **backcasts**: its lags are leads of the original series. `panelrev()` can estimate such a model in the same call, add its predictions (the linear prediction, the residuals and the standard error of the prediction, as Stata's `predict`), and reverse the outputs back to the original time order, so that backcasts line up with the original data. It reads the panel structure of `plm`, `tsibble` and keyed `data.table` objects.
 
-Version 1.1.0 corresponds to Stata's `xtrevu` 1.2.0, to the Python package [pypanelrev](https://github.com/econcz/pypanelrev) 1.0.0 and to the Julia package [PanelRev.jl](https://github.com/econcz/PanelRev.jl) 1.0.0; it complements [rpanelauto](https://github.com/econcz/rpanelauto), whose `reverse = TRUE` estimates every series of a panel in reverse time order. Changes between versions are listed in [NEWS.md](NEWS.md).
+Version 1.1.0 corresponds to Stata's [`xtrevu`](https://github.com/econcz/stata-xtrevu) 1.2.0, to the Python package [pypanelrev](https://github.com/econcz/pypanelrev) 1.0.0 and to the Julia package [PanelRev.jl](https://github.com/econcz/PanelRev.jl) 1.0.0; it complements [rpanelauto](https://github.com/econcz/rpanelauto) (Stata: [`xtarimau`](https://github.com/econcz/stata-xtarimau) and [`xtetsu`](https://github.com/econcz/stata-xtetsu)), whose `reverse = TRUE` estimates every series of a panel in reverse time order. Changes between versions are listed in [NEWS.md](NEWS.md).
 
 ## Contents
 
@@ -72,13 +72,14 @@ A forecast h periods after the end of the reversed series is a backcast h period
 
 ## Examples
 
-The examples use three firms of the Grunfeld investment data (`company`, `year` 1935–1954, `invest`, `mvalue`, `kstock`), e.g. `subset(plm::Grunfeld, firm <= 3)` or the CSV file `grunfeld3full.csv` of the Python package's tests.
+The examples use the first three firms of the Grunfeld investment data (`company`, `year` 1935–1954, `invest`, `mvalue`, `kstock`), which the package ships as `extdata/grunfeld.csv` (ten firms; Stata's `webuse grunfeld`). Examples 3 and 7 reproduce Examples 4 and 5 of the help file of Stata's [`xtrevu`](https://github.com/econcz/stata-xtrevu) (the same coefficients, predictions and backcasts); Examples 1, 2 and 5 correspond to its Example 1 (`prefix()`, `if` and `in`, `replace`), and Example 6 to its Example 3 (pre- and post-estimation).
 
 ### 1. Quick Example
 
 ```r
 library(rpanelrev)
-d <- read.csv("grunfeld3full.csv")
+d <- read.csv(system.file("extdata", "grunfeld.csv", package = "rpanelrev"))
+d <- d[d$company <= 3, ]
 r <- panelrev(d, "invest", c("company", "year"))
 r
 r$data[19:21, c("company", "year", "invest", "rev_invest")]

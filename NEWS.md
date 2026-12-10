@@ -1,6 +1,9 @@
 # rpanelrev (development version)
 
 ## Fixed
+* A variable of `predict` may not be a dimension variable (as in
+  Stata's `xtrevu`): with `overwrite = TRUE`, an `xb` named, e.g., `year`
+  replaced the time variable.
 * `print(summary(x))` showed the class of the model summary (e.g.
   `summary.lm`) instead of the class of the model (`lm`) in the line
   "model:".
@@ -10,6 +13,9 @@
   before the sample), a user reference, troubleshooting and the
   correspondence with Python (pypanelrev), Julia (PanelRev.jl) and Stata
   (`xtrevu`).
+* The examples of `?panelrev` include Examples 4 and 5 of Stata's
+  `xtrevu`, on the Grunfeld data, which the package ships as
+  `extdata/grunfeld.csv`.
 
 # rpanelrev 1.1.0
 

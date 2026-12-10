@@ -699,3 +699,12 @@ test_that("panelrev requires post-estimation data to be a data frame", {
     "data.*postestimation.*data frame"
   )
 })
+
+test_that("prediction variables cannot be dimension variables", {
+  data <- data.frame(id = rep(1:2, each = 4L), t = rep(1:4, 2L),
+                     y = c(1, 3, 2, 5, 4, 6, 8, 7))
+  expect_error(panelrev(data, "y", c("id", "t"), estimate = stats::lm,
+                        formula = rev_y ~ 1, predict = c(xb = "t"),
+                        overwrite = TRUE),
+               "Prediction variables cannot be dimension variables: t")
+})

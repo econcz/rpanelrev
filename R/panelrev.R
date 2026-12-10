@@ -180,7 +180,11 @@
 #' @seealso
 #' \code{\link[stats]{lm}},
 #' \code{\link[stats]{glm}},
-#' \code{\link[stats]{predict}}
+#' \code{\link[stats]{predict}}; the Stata command \code{xtrevu}
+#' (\url{https://github.com/econcz/stata-xtrevu}), the Python package
+#' \code{pypanelrev} (\url{https://github.com/econcz/pypanelrev}) and the
+#' Julia package \code{PanelRev.jl}
+#' (\url{https://github.com/econcz/PanelRev.jl}).
 #'
 #' @examples
 #'   ## Example: reversal and linear estimation
@@ -256,6 +260,35 @@
 #'       }
 #'   )
 #'   print(result$data)
+#'
+#'   ## Examples 4 and 5 of Stata's xtrevu: the first three firms of the
+#'   ## Grunfeld investment data
+#'   g <- utils::read.csv(system.file("extdata", "grunfeld.csv",
+#'                                    package = "rpanelrev"))
+#'   g <- g[g$company <= 3, ]
+#'
+#'   # xtrevu invest mvalue, prefix(rev_) xb(yhat) residuals(e) stdp(se)
+#'   #   restore: regress rev_invest rev_mvalue
+#'   r <- panelrev(g, c("invest", "mvalue"), c("company", "year"),
+#'                 estimate = stats::lm, formula = rev_invest ~ rev_mvalue,
+#'                 predict = c(xb = "yhat", residuals = "e", stdp = "se"),
+#'                 restore = TRUE)
+#'   stats::coef(r$model)    # -65.2923 and 0.1597
+#'   head(r$data, 3)         # firm 1, 1935: yhat 426.2011, e -108.6011
+#'
+#'   # backcasting 1934: xtrevu invest, prefix(r_) xb(backcast) restore:
+#'   #   regress r_invest L.r_invest
+#'   g0 <- g[g$year == 1935, ]; g0$year <- 1934; g0$invest <- NA
+#'   g1 <- rbind(g0, g); g1 <- g1[order(g1$company, g1$year), ]
+#'   lag1 <- function(data) {
+#'       data$lag_rev <- stats::ave(data$rev_invest, data$company,
+#'                                  FUN = function(v) c(NA, utils::head(v, -1)))
+#'       data
+#'   }
+#'   r <- panelrev(g1, "invest", c("company", "year"), preestimation = lag1,
+#'                 estimate = stats::lm, formula = rev_invest ~ lag_rev,
+#'                 predict = c(xb = "backcast"), restore = TRUE)
+#'   r$data[r$data$year == 1934, ]   # 301.9995, 213.9848, 69.5001
 #'
 #' @export
 panelrev <- function(data, vars, dimensions, replace=FALSE, prefix="rev_",
@@ -343,6 +376,9 @@ panelrev <- function(data, vars, dimensions, replace=FALSE, prefix="rev_",
   predictions                     <- parse_predict(predict)
   if (length(predictions)      >  0L && is.null(estimate))
     stop("'predict' requires 'estimate'.",                      call. = FALSE)
+  if (length(clash <- intersect(predictions, dimensions))           >  0L)
+    stop("Prediction variables cannot be dimension variables: ",
+         paste(clash, collapse=", "), ".",                       call. = FALSE)
 
   # parse vars
   output_vars                     <- if (replace)
