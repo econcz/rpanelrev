@@ -177,7 +177,7 @@
 #' \code{postestimation} use the overwritten variables. When
 #' \code{replace = FALSE}, they should refer to the prefixed variable names.
 #'
-#' Version 1.1.0 of \pkg{rpanelrev} corresponds to version 1.0.0 of the
+#' Version 1.1.0 of \pkg{rpanelrev} corresponds to version 1.1.0 of the
 #' Python package \pkg{pypanelrev} and of the Julia package
 #' \pkg{PanelRev.jl}, and to the Stata command \code{xtrevu} 1.2.0.
 #'

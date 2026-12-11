@@ -2,7 +2,7 @@
 
 **rpanelrev** reverses the order of values of selected variables within every time series of a panel, either by replacing them or by creating new variables with a prefix, optionally within a subset of the observations. A model estimated on the reversed data turns forecasts into **backcasts**: its lags are leads of the original series. `panelrev()` can estimate such a model in the same call, add its predictions (the linear prediction, the residuals and the standard error of the prediction, as Stata's `predict`), and reverse the outputs back to the original time order, so that backcasts line up with the original data. It reads the panel structure of `plm`, `tsibble` and keyed `data.table` objects.
 
-Version 1.1.0 corresponds to Stata's [`xtrevu`](https://github.com/econcz/stata-xtrevu) 1.2.0, to the Python package [pypanelrev](https://github.com/econcz/pypanelrev) 1.0.0 and to the Julia package [PanelRev.jl](https://github.com/econcz/PanelRev.jl) 1.0.0; it complements [rpanelauto](https://github.com/econcz/rpanelauto) (Stata: [`xtarimau`](https://github.com/econcz/stata-xtarimau) and [`xtetsu`](https://github.com/econcz/stata-xtetsu)), whose `reverse = TRUE` estimates every series of a panel in reverse time order. Changes between versions are listed in [NEWS.md](NEWS.md).
+Version 1.1.0 corresponds to Stata's [`xtrevu`](https://github.com/econcz/stata-xtrevu) 1.2.0, to the Python package [pypanelrev](https://github.com/econcz/pypanelrev) 1.1.0 and to the Julia package [PanelRev.jl](https://github.com/econcz/PanelRev.jl) 1.1.0; it complements [rpanelauto](https://github.com/econcz/rpanelauto) (Stata: [`xtarimau`](https://github.com/econcz/stata-xtarimau) and [`xtetsu`](https://github.com/econcz/stata-xtetsu)), whose `reverse = TRUE` estimates every series of a panel in reverse time order. Changes between versions are listed in [NEWS.md](NEWS.md).
 
 ## Contents
 
@@ -301,7 +301,7 @@ an object of class `"panelrev"`: a list with `data` and `model`, and the attribu
 
 ## Correspondence with R, Python, Julia and Stata
 
-| Feature | R (rpanelrev 1.1.0) | Python (pypanelrev 1.0.0) | Julia (PanelRev.jl 1.0.0) | Stata (xtrevu 1.2.0) |
+| Feature | R (rpanelrev 1.1.0) | Python (pypanelrev 1.1.0) | Julia (PanelRev.jl 1.1.0) | Stata (xtrevu 1.2.0) |
 |---|---|---|---|---|
 | reverse within panels | `panelrev(data, vars, dimensions)` | `panelrev(data, vars, dimensions)` | `panelrev(data, vars, dimensions)` | `xtrevu varlist` (after `xtset`) |
 | new variables / in place | `prefix`, `replace` | `prefix`, `replace` | `prefix`, `replace` | `prefix()`, `replace` |
