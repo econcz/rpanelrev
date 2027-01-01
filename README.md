@@ -31,6 +31,12 @@ install.packages("rpanelrev")
 # remotes::install_github("econcz/rpanelrev")
 ```
 
+or, from the conda channel `ilyabolotov`,
+
+```bash
+conda install -c ilyabolotov -c conda-forge r-rpanelrev
+```
+
 The package requires R ≥ 4.3 and only the base packages `stats` and `utils`. Reading the panel structure of a `pdata.frame`, a `tsibble` or a keyed `data.table` uses those packages if they are installed.
 
 ## How rpanelrev Works
